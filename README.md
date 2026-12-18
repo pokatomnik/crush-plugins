@@ -16,9 +16,33 @@ A semi-secure tool policy plugin. It registers Crush permissions and hooks so th
 
 The full policy is described in [`semisecure.spec.md`](semisecure.spec.md).
 
+## Installation
+
+Install the plugins from GitHub with Crush's plugin manager (installs every non-hidden `*.sh` at the repository root into the user-wide plugins directory):
+
+```bash
+crush plugin install pokatomnik/crush-plugins
+```
+
+To install into the current project's `.crush/plugins` instead (so the pinned version can be committed and shared with the team):
+
+```bash
+crush plugin install pokatomnik/crush-plugins --project
+```
+
+You can pin a branch, tag, or commit with `@ref`, e.g. `pokatomnik/crush-plugins@v1.0.0`. Other useful commands:
+
+```bash
+crush plugin list                              # see installed plugins and pinned commits
+crush plugin update pokatomnik/crush-plugins   # update to the latest commit
+crush plugin uninstall pokatomnik/crush-plugins
+```
+
+Crush executes the installed plugin scripts automatically on startup, so no manual registration is needed.
+
 ## Usage
 
-Register the plugin (adds permissions and hooks to the active Crush shell config):
+After installation no manual registration is required. To register manually from a local checkout (adds permissions and hooks to the active Crush shell config):
 
 ```bash
 ./semisecure.sh
