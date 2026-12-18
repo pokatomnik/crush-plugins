@@ -6,6 +6,11 @@ This repository is a collection of plugins for Crush (the CLI AI assistant). Plu
 
 - All code in this repository is spec-driven: specifications change first, code changes after. Never change behavior in code without updating the corresponding specification first.
 - Code is written by AI; specifications are the source of truth for AI-generated changes.
+- Every behavior change follows this order:
+  1. Write or update the specification.
+  2. Write or update tests that verify the behavior described by the specification.
+  3. Implement the code to satisfy the specification and make the tests pass.
+- Writing or changing code before the specification and the corresponding tests exist is not allowed. Each change must be backed by a specification and a list of tests that verify actual behavior against it.
 
 ## Project Structure & Module Organization
 
