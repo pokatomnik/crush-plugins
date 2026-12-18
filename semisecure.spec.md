@@ -104,6 +104,12 @@ filesystem, the policy is the same in both columns (noted in Comment).
   granted by the hook, so `{}` for dangerous commands really results in Ask.
 - `hook add PermissionResult --name semisecure-allowed --matcher '^bash$' --command '/bin/bash <script> --permission-result'`
   records user decisions on Ask for `bash` (see the next section).
+- `register()` resolves the script path with `pwd -P` and embeds it into the
+  hook commands using POSIX single-quote escaping (`shell_quote`). It must not
+  use `printf %q`: Crush runs plugins with its embedded shell interpreter, where
+  `printf %q` outputs nothing, leaving `--command` empty and failing config load
+  with `Invalid hook configuration: hook ...: command is required`. This also
+  applies when the plugin script is installed via `crush plugin install`.
 
 ## Bash Blacklist
 
@@ -222,8 +228,11 @@ a permission prompt is resolved: `granted`, `denied`, or `cancelled`):
 hook add PermissionResult \
     --name "semisecure-allowed" \
     --matcher '^bash$' \
-    --command "$(printf '/bin/bash %q --permission-result' "$script")"
+    --command "/bin/bash $(shell_quote "$script") --permission-result"
 ```
+
+`shell_quote` wraps the value in single quotes and replaces each embedded `'`
+with `'\''` (portable in Bash and in Crush's embedded shell interpreter).
 
 `--permission-result` handler behavior:
 - reads the JSON payload from stdin and takes `decision` (`granted` / `denied` /
@@ -269,9 +278,10 @@ hook add PermissionResult \
 - errors (empty/missing env, nonexistent `CRUSH_CWD`, symlink loop) → `rc=2`;
 - `register()`: exact `permissions allow` list (without `bash`), PreToolUse hook
   parameters (`PreToolUse`, matcher
-  `^(edit|write|multiedit|download|bash)$`, `on-error deny`), and the
+  `^(edit|write|multiedit|download|bash)$`, `on-error deny`), the
   PermissionResult hook (`PermissionResult`, matcher `^bash$`, name
-  `semisecure-allowed`, command `--permission-result`);
+  `semisecure-allowed`, command `--permission-result`), and shell quoting of
+  paths containing spaces and single quotes;
 - `bash`: safe commands → `{"decision":"allow"}`, commands matching
   `BASH_BLACKLIST` → `{}` (Ask), empty/missing command → `rc=2` (Deny);
   `rm -rf /tmp/build`, `/private/tmp/build`, `$TMPDIR/build` → Allow;

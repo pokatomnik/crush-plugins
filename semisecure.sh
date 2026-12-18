@@ -58,8 +58,27 @@ BASH_BLACKLIST=(
     '(^|[[:space:];&|()])(/[^[:space:]]*/)?systemctl[[:space:]]+(poweroff|reboot|halt|suspend|hibernate)([[:space:]]|$)'
 )
 
+shell_quote() {
+    local rest="$1" out=""
+
+    while [[ -n "$rest" ]]; do
+        if [[ "$rest" == *"'"* ]]; then
+            out+="${rest%%\'*}'\\''"
+            rest="${rest#*\'}"
+        else
+            out+="$rest"
+            rest=""
+        fi
+    done
+
+    printf "'%s'" "$out"
+}
+
 register() {
     local script="$(pwd -P)/semisecure.sh"
+    local quoted_script
+
+    quoted_script="$(shell_quote "$script")"
 
     permissions allow \
         view ls grep glob \
@@ -79,12 +98,12 @@ register() {
         --name "semisecure" \
         --matcher '^(edit|write|multiedit|download|bash)$' \
         --on-error deny \
-        --command "$(printf '/bin/bash %q --check' "$script")"
+        --command "/bin/bash $quoted_script --check"
 
     hook add PermissionResult \
         --name "semisecure-allowed" \
         --matcher '^bash$' \
-        --command "$(printf '/bin/bash %q --permission-result' "$script")"
+        --command "/bin/bash $quoted_script --permission-result"
 }
 
 normalize_logical() {

@@ -25,7 +25,7 @@ This repository is a collection of plugins for Crush (the CLI AI assistant). Plu
 ## Plugin Architecture & Conventions
 
 - Scripts dispatch on `$1`: `--check` invokes the hook handler, otherwise the script registers itself.
-- `register` resolves its own absolute path with `pwd -P` and embeds that path into the hook command (`printf %q`), so moving a plugin requires re-running it to re-register.
+- `register` resolves its own absolute path with `pwd -P` and embeds that path into the hook command using POSIX single-quote escaping (`shell_quote`), so moving a plugin requires re-running it to re-register. Do not use `printf %q`: Crush runs plugins with an embedded shell interpreter where `printf %q` outputs nothing, leaving the hook command empty.
 - Hooks are added with `hook add PreToolUse --name ... --matcher ... --on-error deny --command ...`.
 - Hook output protocol: print `{"decision":"allow"}` to allow, or `{}` to deny. Fail closed (return non-zero) on missing env vars or resolution errors.
 - `semisecure.sh` allows edits only when both the logical and physical paths stay under `CRUSH_CWD`; checking both prevents symlink escapes. Path resolution is implemented in portable Bash (`normalize_logical`, `resolve_physical`) without GNU-only `realpath` flags.

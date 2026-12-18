@@ -294,6 +294,23 @@ test_register_permission_result_hook() {
     fi
 }
 
+assert_shell_quote() {
+    local name="$1" value="$2"
+    local quoted parsed
+
+    quoted="$(bash -c 'source "$1" --check >/dev/null 2>&1; shell_quote "$2"' _ "$SCRIPT" "$value")"
+    parsed="$(eval "printf '%s' $quoted" 2>/dev/null)"
+
+    if [[ -n "$quoted" && "$parsed" == "$value" ]]; then
+        ok "$name"
+    else
+        fail "$name" \
+            "want: $value" \
+            "quoted: $quoted" \
+            "parsed: $parsed"
+    fi
+}
+
 TMP="$(mktemp -d)"
 OUT="$(mktemp -d)"
 CAP="$(mktemp -d)"
@@ -439,6 +456,13 @@ capture_register "$CAP"
 test_register_permissions "$CAP"
 test_register_hook "$CAP"
 test_register_permission_result_hook "$CAP"
+
+assert_shell_quote "register: shell_quote plain path" \
+    "/tmp/semisecure/semisecure.sh"
+assert_shell_quote "register: shell_quote path with space" \
+    "/tmp/dir with space/semisecure.sh"
+assert_shell_quote "register: shell_quote path with single quote" \
+    "/tmp/it's/semisecure.sh"
 
 printf '\n%s passed, %s failed\n' "$passed" "$failed"
 [[ "$failed" == "0" ]]
